@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from deploy_orchestrator.config import get_config
+from deploy_orchestrator.core.manifest import DeploymentManifest
 
 console = Console()
 
@@ -28,7 +29,7 @@ def _load_db():
     return DeploymentDB(cfg.db_path)
 
 
-def _load_manifest(manifest_path: str | None) -> object:
+def _load_manifest(manifest_path: str | None) -> DeploymentManifest:
     """Parse a deployment manifest from a file path.
 
     Falls back to ``deploy.yaml`` in the current directory when no explicit
@@ -66,6 +67,10 @@ def _get_vault(env: str | None = None):
 @click.group()
 def deploy() -> None:
     """Deploy Orchestrator — manage deployments, rollbacks, secrets, and more."""
+
+
+# Alias for the entry point (pyproject.toml scripts section).
+cli = deploy
 
 
 # ===========================================================================
@@ -400,7 +405,6 @@ def health_check(env: str, service: str | None) -> None:
         if hc.type == "http":
             checks.append(
                 HttpHealthCheck(
-                    name=svc_name,
                     url=f"http://localhost:{hc.port}{hc.path}",
                     timeout=5.0,
                 )
@@ -408,7 +412,6 @@ def health_check(env: str, service: str | None) -> None:
         elif hc.type == "tcp":
             checks.append(
                 TcpHealthCheck(
-                    name=svc_name,
                     host="localhost",
                     port=hc.port,
                     timeout=5.0,
@@ -417,7 +420,6 @@ def health_check(env: str, service: str | None) -> None:
         elif hc.type == "command":
             checks.append(
                 CommandHealthCheck(
-                    name=svc_name,
                     command=hc.command,
                     timeout=5.0,
                 )

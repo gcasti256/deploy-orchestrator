@@ -18,6 +18,12 @@ class DeploymentDB:
         self.conn.row_factory = sqlite3.Row
         self._init_schema()
 
+    def __enter__(self) -> DeploymentDB:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
     def _init_schema(self) -> None:
         self.conn.executescript("""
             CREATE TABLE IF NOT EXISTS deployments (

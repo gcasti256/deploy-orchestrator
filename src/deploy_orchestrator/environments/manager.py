@@ -20,12 +20,22 @@ class EnvironmentManager:
     # Public API
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _validate_env_name(environment: str) -> None:
+        """Reject environment names that could escape the config directory."""
+        if not environment or "/" in environment or "\\" in environment or ".." in environment:
+            raise ValueError(
+                f"Invalid environment name: {environment!r}. "
+                "Must not contain path separators or '..'."
+            )
+
     def load(self, environment: str) -> dict:
         """Load an environment config with full inheritance applied.
 
         Reads YAML files from config_dir (base.yaml, {environment}.yaml),
         builds the inheritance chain, and returns the merged config.
         """
+        self._validate_env_name(environment)
         configs: dict[str, dict] = {}
 
         base_path = self.config_dir / "base.yaml"
@@ -76,6 +86,7 @@ class EnvironmentManager:
         This writes to the environment's own file (not the merged result).
         Creates the file if it does not exist.
         """
+        self._validate_env_name(environment)
         env_path = self.config_dir / f"{environment}.yaml"
 
         if env_path.exists():

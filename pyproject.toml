@@ -14,7 +14,7 @@ authors = [
 ]
 keywords = ["deployment", "orchestration", "docker", "devops", "infrastructure"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",
     "License :: OSI Approved :: MIT License",
@@ -66,6 +66,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["deploy_orchestrator"]
 
 [tool.mypy]
 python_version = "3.11"

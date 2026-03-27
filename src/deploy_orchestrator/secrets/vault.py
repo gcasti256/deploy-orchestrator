@@ -134,9 +134,8 @@ class SecretVault:
                 logger.warning("Vault file %s has unexpected format; resetting", path)
                 return {}
             return data
-        except (json.JSONDecodeError, OSError) as exc:
-            logger.warning("Failed to read vault file %s: %s", path, exc)
-            return {}
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Corrupted vault file {path}: {exc}") from exc
 
     def _save(self, environment: str, secrets: dict[str, str]) -> None:
         """Persist the encrypted secrets dict for *environment*."""

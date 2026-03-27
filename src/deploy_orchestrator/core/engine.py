@@ -7,7 +7,7 @@ import logging
 from uuid import uuid4
 
 from deploy_orchestrator.core.hooks import Hook, HookRunner, HookType
-from deploy_orchestrator.core.manifest import DeploymentManifest
+from deploy_orchestrator.core.manifest import DeploymentManifest, ServiceDefinition
 from deploy_orchestrator.core.state import DeploymentState, DeploymentStatus
 from deploy_orchestrator.db import DeploymentDB
 
@@ -176,12 +176,8 @@ class DeploymentEngine:
         logger.info("Deployment %s completed: %s", deployment_id, state.status.value)
         return state
 
-    async def _deploy_service(self, name: str, definition: object) -> None:
-        """Deploy a single service.
-
-        This default implementation simulates a brief deployment. Subclass
-        and override this method to integrate with a real container runtime.
-        """
+    async def _deploy_service(self, name: str, definition: ServiceDefinition) -> None:
+        """Deploy a single service. Override to integrate with a real container runtime."""
         logger.info("Deploying service %s (strategy=%s)", name, self.strategy)
         await asyncio.sleep(0.01)  # Simulate work.
 

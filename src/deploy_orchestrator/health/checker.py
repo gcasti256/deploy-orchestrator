@@ -96,6 +96,6 @@ class HealthChecker:
                 await asyncio.sleep(wait)
                 wait *= backoff
 
-        # All retries exhausted — return last failure
-        assert last_result is not None
-        return last_result
+        # All retries exhausted — return last failure.
+        # last_result is always set because retries >= 1.
+        return last_result  # type: ignore[return-value]

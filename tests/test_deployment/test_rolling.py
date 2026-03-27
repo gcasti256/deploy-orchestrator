@@ -58,4 +58,4 @@ async def test_rolling_health_failure():
     # Instance 0 succeeded, instance 1 failed before being counted
     assert result.services_updated["api"] == 1
     assert result.error is not None
-    assert "instance 1" in result.error.lower() or "1" in result.error
+    assert "instance 1" in result.error.lower()

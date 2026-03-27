@@ -30,7 +30,7 @@ TEMPLATES: dict[str, ServiceTemplate] = {
         environment={
             "POSTGRES_DB": "app",
             "POSTGRES_USER": "postgres",
-            "POSTGRES_PASSWORD": "changeme",
+            "POSTGRES_PASSWORD": "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}",
         },
         health_check={
             "test": ["CMD-SHELL", "pg_isready -U postgres"],

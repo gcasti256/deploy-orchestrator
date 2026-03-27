@@ -3,22 +3,19 @@
 from __future__ import annotations
 
 import enum
+import shlex
 import subprocess
 import time
 from dataclasses import dataclass
 
 
 class HookType(enum.Enum):
-    """When a hook fires relative to the deployment."""
-
     PRE_DEPLOY = "pre_deploy"
     POST_DEPLOY = "post_deploy"
 
 
 @dataclass(frozen=True)
 class HookResult:
-    """Outcome of a single hook execution."""
-
     success: bool
     output: str
     duration: float
@@ -35,17 +32,22 @@ class Hook:
     def run(self, timeout: float = 300.0) -> HookResult:
         """Execute the hook command in a subprocess.
 
-        Args:
-            timeout: Maximum wall-clock seconds before the command is killed.
-
-        Returns:
-            A HookResult with captured stdout/stderr, success flag, and duration.
+        The command is split via :func:`shlex.split` and executed without a
+        shell to avoid command-injection vulnerabilities.
         """
         start = time.monotonic()
         try:
+            argv = shlex.split(self.command)
+        except ValueError as exc:
+            return HookResult(
+                success=False,
+                output=f"Invalid command syntax: {exc}",
+                duration=0.0,
+            )
+
+        try:
             proc = subprocess.run(
-                self.command,
-                shell=True,
+                argv,
                 capture_output=True,
                 text=True,
                 timeout=timeout,

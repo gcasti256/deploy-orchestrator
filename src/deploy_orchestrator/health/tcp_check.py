@@ -12,6 +12,8 @@ class TcpHealthCheck:
     """Health check that verifies a TCP port is accepting connections."""
 
     def __init__(self, host: str, port: int, timeout: float = 5.0) -> None:
+        if not 1 <= port <= 65535:
+            raise ValueError(f"Port must be between 1 and 65535, got {port}")
         self.host = host
         self.port = port
         self.timeout = timeout

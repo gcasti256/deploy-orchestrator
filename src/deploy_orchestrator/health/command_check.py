@@ -9,7 +9,11 @@ from deploy_orchestrator.health.http_check import HealthResult
 
 
 class CommandHealthCheck:
-    """Health check that runs a shell command and checks the exit code."""
+    """Health check that runs a shell command and checks the exit code.
+
+    Uses a shell so that builtins, pipes, and redirects work as expected.
+    Commands come from operator-controlled manifests, not user input.
+    """
 
     def __init__(
         self,
@@ -25,6 +29,7 @@ class CommandHealthCheck:
     async def check(self) -> HealthResult:
         """Run the command via asyncio subprocess and check exit code."""
         start = time.monotonic()
+        proc: asyncio.subprocess.Process | None = None
         try:
             proc = await asyncio.create_subprocess_shell(
                 self.command,
@@ -55,21 +60,20 @@ class CommandHealthCheck:
                     response_time=elapsed,
                     details=details,
                 )
-            else:
-                return HealthResult(
-                    healthy=False,
-                    message=(f"Expected exit code {self.expected_exit_code}, got {exit_code}"),
-                    response_time=elapsed,
-                    details=details,
-                )
+            return HealthResult(
+                healthy=False,
+                message=f"Expected exit code {self.expected_exit_code}, got {exit_code}",
+                response_time=elapsed,
+                details=details,
+            )
 
         except TimeoutError:
             elapsed = time.monotonic() - start
-            # Attempt to kill the process
-            try:
-                proc.kill()  # type: ignore[possibly-undefined]
-            except ProcessLookupError:
-                pass
+            if proc is not None:
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
             return HealthResult(
                 healthy=False,
                 message=f"Command timed out after {self.timeout}s",

@@ -150,8 +150,14 @@ def create_router(db: DeploymentDB) -> APIRouter:
         background_tasks: BackgroundTasks,
     ) -> DeployTriggerResponse:
         """Parse a manifest and trigger a deployment in the background."""
+        from pathlib import Path
+
+        manifest_path = Path(body.manifest_path).resolve()
+        if not manifest_path.is_file():
+            raise HTTPException(status_code=400, detail=f"Manifest not found: {body.manifest_path}")
+
         try:
-            manifest = parse_manifest(body.manifest_path)
+            manifest = parse_manifest(manifest_path)
         except (FileNotFoundError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=f"Invalid manifest: {exc}")
 
@@ -162,19 +168,8 @@ def create_router(db: DeploymentDB) -> APIRouter:
             db=db,
         )
 
-        # Peek at the deployment ID that will be generated.  Since deploy()
-        # creates the ID internally, we pre-create the record here so we can
-        # return the ID immediately.  The background task will proceed with the
-        # full lifecycle.
-        #
-        # Actually, to avoid duplicating ID generation logic, we run deploy()
-        # as a background task and return a preliminary response.  The client
-        # can poll GET /deployments for status.
-
         background_tasks.add_task(_run_deploy, engine)
 
-        # We cannot know the ID until deploy() runs.  Return the manifest info
-        # so the caller knows the deploy was accepted and can query by env.
         return DeployTriggerResponse(
             deployment_id="pending",
             status="accepted",

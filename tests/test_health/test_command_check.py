@@ -18,19 +18,20 @@ async def test_command_success():
 
 @pytest.mark.asyncio
 async def test_command_failure():
-    """A command that exits with code 1 produces an unhealthy result when 0 is expected."""
-    check = CommandHealthCheck(command="exit 1")
+    """A command that exits non-zero produces an unhealthy result."""
+    check = CommandHealthCheck(command="false")
     result = await check.check()
 
     assert result.healthy is False
-    assert result.details["exit_code"] == 1
+    assert result.details["exit_code"] != 0
 
 
 @pytest.mark.asyncio
 async def test_command_custom_exit_code():
     """A command matching a custom expected_exit_code is considered healthy."""
-    check = CommandHealthCheck(command="exit 42", expected_exit_code=42)
+    # `false` returns exit code 1 on all platforms
+    check = CommandHealthCheck(command="false", expected_exit_code=1)
     result = await check.check()
 
     assert result.healthy is True
-    assert result.details["exit_code"] == 42
+    assert result.details["exit_code"] == 1

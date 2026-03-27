@@ -28,7 +28,7 @@ def derive_key(password: str, salt: bytes | None = None) -> tuple[bytes, bytes]:
         algorithm=hashes.SHA256(),
         length=32,
         salt=salt,
-        iterations=480_000,
+        iterations=600_000,
     )
     raw_key = kdf.derive(password.encode("utf-8"))
     key = base64.urlsafe_b64encode(raw_key)

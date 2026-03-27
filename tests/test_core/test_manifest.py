@@ -13,6 +13,7 @@ from deploy_orchestrator.core.manifest import (
     ServiceDefinition,
     parse_duration,
     parse_manifest,
+    parse_manifest_string,
 )
 
 # -- parse_duration -----------------------------------------------------------
@@ -112,26 +113,22 @@ SAMPLE_YAML = textwrap.dedent("""\
 
 
 class TestParseManifest:
-    def test_parse_manifest_yaml_string(self):
-        """parse_manifest accepts a raw YAML string and returns a valid manifest."""
-        manifest = parse_manifest(SAMPLE_YAML)
+    def test_parse_manifest_string(self):
+        manifest = parse_manifest_string(SAMPLE_YAML)
         assert manifest.name == "myapp"
         assert manifest.version == "1.0"
         assert len(manifest.services) == 3
         assert set(manifest.services.keys()) == {"web", "api", "db"}
 
-        # Check dependency wiring
         assert manifest.services["web"].depends_on == ["api"]
         assert manifest.services["api"].depends_on == ["db"]
         assert manifest.services["db"].depends_on == []
 
-        # Check health checks are parsed
         assert manifest.services["web"].health_check is not None
         assert manifest.services["web"].health_check.type == "http"
         assert manifest.services["db"].health_check.command == "pg_isready"
 
     def test_parse_manifest_file(self, tmp_path: Path):
-        """parse_manifest reads from a file path when the path exists."""
         yaml_file = tmp_path / "deploy.yaml"
         yaml_file.write_text(SAMPLE_YAML, encoding="utf-8")
 
@@ -139,7 +136,14 @@ class TestParseManifest:
         assert manifest.name == "myapp"
         assert len(manifest.services) == 3
 
-    def test_parse_manifest_invalid(self):
-        """parse_manifest raises on invalid/non-mapping YAML."""
-        with pytest.raises((ValueError, ValidationError)):
-            parse_manifest("- this\n- is\n- a list\n")
+    def test_parse_manifest_file_not_found(self):
+        with pytest.raises(FileNotFoundError):
+            parse_manifest("/nonexistent/deploy.yaml")
+
+    def test_parse_manifest_string_invalid(self):
+        with pytest.raises(ValueError, match="mapping"):
+            parse_manifest_string("- this\n- is\n- a list\n")
+
+    def test_health_check_port_out_of_range(self):
+        with pytest.raises(ValidationError):
+            HealthCheckConfig(type="tcp", port=99999)

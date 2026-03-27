@@ -35,11 +35,17 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     )
 
     # -- CORS ---------------------------------------------------------------
+    # Default to localhost only; override via DEPLOY_CORS_ORIGINS env var
+    # (comma-separated list of allowed origins).
+    import os
+
+    raw_origins = os.getenv("DEPLOY_CORS_ORIGINS", "http://localhost:3000")
+    origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=origins,
         allow_credentials=True,
-        allow_methods=["*"],
+        allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
 

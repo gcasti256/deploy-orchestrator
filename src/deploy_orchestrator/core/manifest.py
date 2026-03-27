@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
 
 import yaml
 from pydantic import BaseModel, Field, model_validator
@@ -34,7 +33,9 @@ class HealthCheckConfig(BaseModel):
 
     type: str = Field(description="Check type: 'http', 'tcp', or 'command'.")
     path: str | None = Field(default=None, description="HTTP path (required when type='http').")
-    port: int | None = Field(default=None, description="Port to probe (required for http/tcp).")
+    port: int | None = Field(
+        default=None, ge=1, le=65535, description="Port to probe (required for http/tcp)."
+    )
     command: str | None = Field(
         default=None, description="Shell command (required when type='command')."
     )
@@ -111,35 +112,40 @@ class DeploymentManifest(BaseModel):
         default=None,
         description="Lifecycle hooks. Keys: 'pre_deploy', 'post_deploy'.",
     )
-    environments: dict[str, dict[str, Any]] | None = Field(
+    environments: dict[str, dict[str, object]] | None = Field(
         default=None,
         description="Per-environment overrides.",
     )
 
 
-def parse_manifest(path_or_str: str | Path) -> DeploymentManifest:
-    """Parse a YAML deployment manifest from a file path or raw YAML string.
+def parse_manifest(source: str | Path) -> DeploymentManifest:
+    """Parse a YAML deployment manifest from a file path.
 
-    Args:
-        path_or_str: Either a filesystem path to a YAML file, or a YAML string.
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        yaml.YAMLError: If the YAML is malformed.
+        pydantic.ValidationError: If the manifest fails schema validation.
+    """
+    path = Path(source)
+    if not path.is_file():
+        raise FileNotFoundError(f"Manifest not found: {path}")
 
-    Returns:
-        A validated DeploymentManifest instance.
+    raw = path.read_text(encoding="utf-8")
+    data = yaml.safe_load(raw)
+    if not isinstance(data, dict):
+        raise ValueError("Manifest YAML must be a mapping at the top level.")
+
+    return DeploymentManifest.model_validate(data)
+
+
+def parse_manifest_string(yaml_text: str) -> DeploymentManifest:
+    """Parse a YAML deployment manifest from a raw string.
 
     Raises:
         yaml.YAMLError: If the YAML is malformed.
         pydantic.ValidationError: If the manifest fails schema validation.
-        FileNotFoundError: If a path is given but the file does not exist.
     """
-    path = Path(path_or_str) if not isinstance(path_or_str, Path) else path_or_str
-
-    # Heuristic: if it looks like an existing file, read it; otherwise treat as raw YAML.
-    if path.exists() and path.is_file():
-        raw = path.read_text(encoding="utf-8")
-    else:
-        raw = str(path_or_str)
-
-    data = yaml.safe_load(raw)
+    data = yaml.safe_load(yaml_text)
     if not isinstance(data, dict):
         raise ValueError("Manifest YAML must be a mapping at the top level.")
 

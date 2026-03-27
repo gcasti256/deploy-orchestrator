@@ -56,29 +56,18 @@ def test_cli_help(runner):
     assert "deploy" in result.output.lower()
 
 
-def test_cli_status(runner, cli_env):
-    """'status' command runs without an unhandled exception."""
+def test_cli_status_empty(runner, cli_env):
+    """'status' with no deployments exits 0 and shows no-services message."""
     result = runner.invoke(deploy, ["status", "--env", "test"])
-    # The command may exit 0 (no services found) or print a message.
-    # The key assertion is that it does not crash with a traceback.
-    assert (
-        result.exit_code == 0
-        or result.exception is None
-        or isinstance(result.exception, SystemExit)
-    )
-    # Ensure no unexpected Python traceback in output.
-    assert "Traceback" not in result.output
+    assert result.exit_code == 0
+    assert "no services" in result.output.lower() or result.output.strip() == ""
 
 
-def test_cli_history(runner, cli_env):
-    """'history' command runs without an unhandled exception."""
+def test_cli_history_empty(runner, cli_env):
+    """'history' with no deployments exits 0 and shows no-history message."""
     result = runner.invoke(deploy, ["history", "--env", "test"])
-    assert (
-        result.exit_code == 0
-        or result.exception is None
-        or isinstance(result.exception, SystemExit)
-    )
-    assert "Traceback" not in result.output
+    assert result.exit_code == 0
+    assert "no deployment" in result.output.lower() or result.output.strip() == ""
 
 
 def test_cli_compose_generate(runner, cli_env):
