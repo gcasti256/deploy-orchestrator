@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "deploy-orchestrator"
+version = "1.0.0"
+description = "Cloud deployment orchestration toolkit with Docker Compose generation, blue-green deployments, health checks, rollback, and secrets management"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<4"
+authors = [
+    { name = "George Castillo", email = "george@gcasti.dev" },
+]
+keywords = ["deployment", "orchestration", "docker", "devops", "infrastructure"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: System :: Systems Administration",
+]
+dependencies = [
+    "click>=8.1",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "cryptography>=41.0",
+    "httpx>=0.25",
+    "fastapi>=0.104",
+    "uvicorn>=0.24",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=4.1",
+    "ruff>=0.1",
+    "mypy>=1.7",
+    "types-PyYAML>=6.0",
+    "respx>=0.20",
+]
+
+[project.scripts]
+deploy = "deploy_orchestrator.cli:cli"
+
+[project.urls]
+Homepage = "https://github.com/gcasti256/deploy-orchestrator"
+Repository = "https://github.com/gcasti256/deploy-orchestrator"
+Issues = "https://github.com/gcasti256/deploy-orchestrator/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/deploy_orchestrator"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
