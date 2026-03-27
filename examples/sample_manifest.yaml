@@ -1,0 +1,42 @@
+name: my-app
+version: "2.1.0"
+
+services:
+  api:
+    image: my-app/api:2.1.0
+    ports: ["8080:8080"]
+    health_check:
+      type: http
+      path: /health
+      port: 8080
+      interval: "10s"
+      retries: 3
+    depends_on: [database, cache]
+    env:
+      DATABASE_URL: "${secrets.DATABASE_URL}"
+      REDIS_URL: "redis://cache:6379"
+    resources:
+      memory: "512m"
+      cpus: 0.5
+
+  worker:
+    image: my-app/worker:2.1.0
+    health_check:
+      type: command
+      command: "celery inspect ping"
+    depends_on: [database, cache]
+    replicas: 2
+
+  database:
+    template: postgres
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+
+  cache:
+    template: redis
+
+hooks:
+  pre_deploy:
+    - run: "python manage.py migrate"
+      service: api
+  post_deploy:
+    - run: "curl -X POST https://hooks.slack.com/services/deploy-notification"
